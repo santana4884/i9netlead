@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulário</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <!-- Adiciona a biblioteca cliente do Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        /* --- Variáveis e Reset --- */
+        :root {
+            --primary-orange: #FF5722; /* Laranja Nicequest */
+            --primary-blue: #2196F3;  /* Azul Nicequest */
+            --bg-light: #f0f2f5;
+            --text-dark: #333;
+            --text-light: #757575;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Roboto', sans-serif; }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            display: flex;
+            justify-content: center;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh; /* Garante que o body ocupe a tela toda */
+            padding: 20px;
+        }
+
+        /* --- Container Principal (Simulando a tela do app) --- */
+        .form-wrapper {
+            width: 100%;
+            max-width: 400px;
+            background-color: #FFFFFF;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 40px 30px;
+            position: relative; /* Essencial para a barra de progresso e os steps */
+            overflow: hidden; /* Esconde os steps que estão fora da tela */
+            transition: height 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        @media (min-width: 768px) {
+            .form-wrapper { max-width: 440px; }
+        }
+
+        .form-content { position: relative; }
+
+        /* --- Barra de Progresso --- */
+        .progress-bar {
+            position: absolute;
+            top: 20px;
+            left: 30px;
+            right: 30px;
+            height: 4px;
+            background-color: #E0E0E0;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary-orange);
+            width: 0%;
+            transition: width 0.4s ease-in-out;
+        }
+
+        /* --- Estilização dos Passos (Steps) --- */
+        .step {
+            position: absolute; /* Permite que os steps se sobreponham durante a animação */
+            top: 0;
+            left: 0;
+            width: 100%; /* Ocupa todo o espaço do form-content */
+            opacity: 0;
+            transform: translateX(50px); /* Começa deslocado para a direita */
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            pointer-events: none; /* Evita interação com steps inativos */
+        }
+
+        .step.active {
+            opacity: 1;
+            transform: translateX(0); /* Chega na posição original */
+            position: relative; /* O passo ativo não é absoluto para definir a altura do container */
+            pointer-events: auto;
+        }
+
+        .step.exiting {
+            transform: translateX(-50px); /* Animação de saída para a esquerda */
+        }
+
+        /* --- Tipografia e Inputs --- */
+        h2 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 10px;
+        }
+        p.subtitle {
+            font-size: 16px;
+            color: var(--text-light);
+            margin-bottom: 30px;
+            font-weight: 300;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-bottom: 2px solid #E0E0E0;
+            font-size: 18px;
+            margin-bottom: 20px;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-bottom-color: var(--primary-blue);
+        }
+
+        /* --- Botões --- */
+        .btn-container {
+            width: 100%;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap; /* Permite que os botões quebrem a linha */
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.3s, transform 0.1s;
+        }
+        button:active { transform: scale(0.98); } /* Efeito de clique */
+
+        .btn-primary {
+            background-color: var(--primary-blue);
+            color: white;
+        }
+        .btn-primary:hover { background-color: #1976D2; }
+
+        .btn-secondary {
+            background-color: #E0E0E0;
+            color: var(--text-dark);
+        }
+        .btn-secondary:hover { background-color: #BDBDBD; }
+        
+        .btn-accent {
+            background-color: var(--primary-orange);
+            color: white;
+        }
+        .btn-accent:hover { background-color: #E64A19; }
+
+        /* --- Estilo dos Checkboxes (Streamings) --- */
+        .checkbox-group {
+            margin-top: 20px;
+            text-align: left;
+        }
+        .custom-checkbox {
+            display: block;
+            position: relative;
+            padding-left: 35px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            font-size: 16px;
+            user-select: none;
+        }
+        .custom-checkbox input {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .checkmark {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 25px;
+            width: 25px;
+            background-color: #eee;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+        }
+        .custom-checkbox:hover input ~ .checkmark { background-color: #ccc; }
+        .custom-checkbox input:checked ~ .checkmark { background-color: var(--primary-blue); border-color: var(--primary-blue); }
+        .checkmark:after {
+            content: "";
+            position: absolute;
+            display: none;
+        }
+        .custom-checkbox input:checked ~ .checkmark:after { display: block; }
+        .custom-checkbox .checkmark:after {
+            left: 9px;
+            top: 5px;
+            width: 5px;
+            height: 10px;
+            border: solid white;
+            border-width: 0 3px 3px 0;
+            transform: rotate(45deg);
+        }
+
+        /* --- Tela de Sucesso (Estilizada) --- */
+        #successMessage {
+            text-align: center;
+            display: none;
+        }
+        #successMessage h2 { color: var(--primary-blue); }
+
+    </style>
+    <style>
+        /* Estilo para o botão de voltar */
+        .back-to-site {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.3s;
+        }
+        .back-to-site:hover {
+            color: var(--primary-blue);
+        }
+    </style>
+</head>
+<body>
+
+<div class="form-wrapper" id="formContainer">
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- Container para os steps, para controlar a sobreposição -->
+    <div class="form-content" id="formContent">
+        <!-- Os passos do formulário serão gerados aqui pelo JavaScript -->
+    </div>
+
+</div>
+
+<a href="index.html" class="back-to-site">Voltar para o site</a>
+
+<script src="questions.js"></script>
+<script src="script.js"></script>
+
+</body>
+</html>

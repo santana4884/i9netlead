@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultados dos Leads - i9Net</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --primary-orange: #FF5722;
+            --primary-blue: #2196F3;
+            --bg-light: #f4f6f8;
+            --border-color: #e0e0e0;
+            --text-dark: #333;
+            --text-light: #757575;
+            --interest-high: #FF5722;
+            --interest-medium: #2196F3;
+            --interest-low: #9E9E9E;
+        }
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1600px;
+            margin: auto;
+        }
+        .main-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .main-header h1 {
+            font-weight: 500;
+            margin: 0;
+            padding: 0;
+            border: none;
+            flex-shrink: 0;
+        }
+        .page-links {
+            display: flex;
+            gap: 25px;
+        }
+        .page-links a {
+            text-decoration: none;
+            color: var(--text-light);
+            font-weight: 500;
+            transition: color 0.2s ease;
+        }
+        .page-links a:hover {
+            color: var(--primary-blue);
+        }
+        .main-header .search-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0;
+            width: 100%;
+            max-width: 350px;
+        }
+        .search-bar input {
+            width: 100%;
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-family: 'Roboto', sans-serif;
+        }
+        .main-header .search-bar i {
+            color: var(--text-light);
+            flex-shrink: 0; /* Garante que o ícone não seja espremido */
+        }
+        #loading {
+            font-size: 1.2em;
+            text-align: center;
+            padding: 40px;
+        }
+        #leads-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 20px;
+        }
+        .lead-card {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-left-width: 5px;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            transition: box-shadow 0.2s;
+        }
+        .lead-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        /* Cores da borda baseadas na intenção */
+        .lead-card.interest-high { border-left-color: var(--interest-high); }
+        .lead-card.interest-medium { border-left-color: var(--interest-medium); }
+        .lead-card.interest-low { border-left-color: var(--interest-low); }
+
+        .lead-card h3 {
+            margin: 0 0 5px 0;
+            font-size: 20px;
+            color: var(--primary-blue);
+        }
+        .lead-card .timestamp {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-bottom: 15px;
+        }
+        .lead-card .data-section {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px dashed var(--border-color);
+        }
+        .lead-card .data-section:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        .data-section h4 {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .data-point {
+            margin-bottom: 12px;
+            display: flex;
+            align-items: flex-start;
+        }
+        .data-point strong {
+            color: var(--text-dark);
+            min-width: 150px;
+            display: inline-block;
+        }
+        .data-point span {
+            color: var(--text-light);
+            font-family: 'Fira Code', monospace;
+            flex: 1;
+        }
+        .data-point .data-text {
+            /* Espaçamento aumentado significativamente */
+            margin-left: 15px;
+            flex: 1;
+        }
+        .tag {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+        .tag-blue { background-color: #e3f2fd; color: #1e88e5; }
+        .tag-orange { background-color: #fff3e0; color: #f57c00; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="main-header">
+        <h1>Painel de Leads</h1>
+        <nav class="page-links">
+            <a href="index.html">Home</a>
+            <a href="formulario.html">Formulário</a>
+        </nav>
+        <div class="search-bar">
+            <i data-lucide="search"></i>
+            <input type="search" id="search-input" placeholder="Pesquisar por nome...">
+        </div>
+    </header>
+    <div id="loading">Carregando leads do Supabase...</div>
+    <div id="leads-container"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const SUPABASE_URL = "https://quuhlrkvtbtojfhxdrfi.supabase.co";
+    const SUPABASE_SERVICE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF1dWhscmt2dGJ0b2pmaHhkcmZpIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDQxNjgyNywiZXhwIjoyMDk5OTkyODI3fQ.A6FR5UZuYZQ8zMabOZVEITDcNtKwDLrmErM0qY9YW_Q";
+
+    // Usamos a chave de serviço aqui para poder ler os dados.
+    // A variável foi renomeada para 'supabaseClient' para evitar conflito com a biblioteca global 'supabase'.
+    // Este era o erro que impedia o carregamento.
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+
+    const leadsContainer = document.getElementById('leads-container');
+    const loadingIndicator = document.getElementById('loading');
+
+    function getInterestClass(intention) {
+        switch (intention) {
+            case 'agendar': return 'interest-high';
+            case 'duvidas': return 'interest-medium';
+            case 'pesquisando': return 'interest-low';
+            default: return '';
+        }
+    }
+
+    function formatValue(value) {
+        if (typeof value === 'boolean') {
+            return value ? 'Sim' : 'Não';
+        }
+        if (Array.isArray(value)) {
+            return value.map(item => `<span class="tag tag-blue">${item}</span>`).join(' ');
+        }
+        if (value === null || value === undefined || value === '') {
+            return 'Não informado';
+        }
+        return value.toString().replace(/_/g, ' ');
+    }
+
+    function createLeadCard(lead) {
+        const card = document.createElement('div');
+        card.className = `lead-card ${getInterestClass(lead.intencao_contato)}`;
+
+        let content = `<h3>${lead.nome || 'Lead sem nome'}</h3>`;
+        content += `<p class="timestamp">Recebido em: ${new Date(lead.created_at).toLocaleString('pt-BR')}</p>`;
+
+        // Mapeamento de chaves para títulos amigáveis
+        const fieldDetails = {
+            // Contato
+            bairro: { title: "Bairro", icon: 'map-pin' },
+            telefone: { title: "Telefone", icon: 'phone' },
+            confirmar_whatsapp: { title: "Telefone é WhatsApp?", icon: 'message-square-check' },
+            outro_whatsapp: { title: "Outro WhatsApp", icon: 'message-square-plus' },
+            horario_contato: { title: "Melhor Horário", icon: 'clock' },
+            // Intenção
+            intencao_contato: { title: "Intenção", icon: 'target' },
+            previsao_instalacao: { title: "Previsão de Instalação", icon: 'calendar-plus' },
+            duvida_principal: { title: "Dúvidas Principais", icon: 'help-circle' },
+            // Perfil do Lead
+            tipo_lead: { title: "Tipo de Lead", icon: 'user-check' },
+            tempo_cliente: { title: "Tempo de Cliente", icon: 'history' },
+            possui_internet_novo: { title: "Possui Internet?", icon: 'wifi' },
+            operadora_atual: { title: "Operadora Atual", icon: 'server' },
+            tipo_imovel: { title: "Tipo de Imóvel", icon: 'home' },
+            // Satisfação e Motivação
+            satisfacao_velocidade: { title: "Satisfação (Velocidade)", icon: 'gauge-circle' },
+            interesse_migracao_fibra: { title: "Quer migrar para Fibra?", icon: 'arrow-right-left' },
+            objetivo_migracao: { title: "Objetivo da Migração", icon: 'rocket' },
+            situacao_lentidao: { title: "Situações de Lentidão", icon: 'snail' },
+            problema_principal_cliente: { title: "Problema Principal", icon: 'alert-triangle' },
+            satisfacao_atual_novo: { title: "Satisfeito com a atual?", icon: 'smile' },
+            motivo_troca: { title: "Motivo para Troca", icon: 'repeat' },
+            motivo_insatisfacao_novo: { title: "Motivo de Insatisfação", icon: 'frown' },
+            // Perfil de Uso
+            uso_familia: { title: "Uso da Família", icon: 'users' },
+            qtde_pessoas: { title: "Pessoas na casa", icon: 'user' },
+            qtde_aparelhos: { title: "Aparelhos Conectados", icon: 'smartphone' },
+            possui_cameras_seguranca: { title: "Possui Câmeras?", icon: 'camera' },
+            cobertura_wifi: { title: "Cobertura Wi-Fi", icon: 'wifi' },
+            interesse_melhorar_wifi: { title: "Quer melhorar Wi-Fi?", icon: 'router' },
+            // Interesses e Orçamento
+            interesse_streaming: { title: "Quer Streaming?", icon: 'clapperboard' },
+            streamings: { title: "Streamings de Interesse", icon: 'list-video' },
+            gasto_atual: { title: "Gasto Atual", icon: 'dollar-sign' },
+            possui_fibra_cliente: { title: "Já tem Fibra?", icon: 'check-circle' }
+        };
+
+        const sections = {
+            'Contato': ['telefone', 'confirmar_whatsapp', 'outro_whatsapp', 'horario_contato', 'bairro'],
+            'Intenção de Contratação': ['intencao_contato', 'previsao_instalacao', 'duvida_principal'],
+            'Perfil do Lead': ['tipo_lead', 'tempo_cliente', 'possui_internet_novo', 'operadora_atual', 'tipo_imovel', 'gasto_atual'],
+            'Diagnóstico e Motivação': ['satisfacao_velocidade', 'interesse_migracao_fibra', 'objetivo_migracao', 'situacao_lentidao', 'problema_principal_cliente', 'satisfacao_atual_novo', 'motivo_troca', 'motivo_insatisfacao_novo'],
+            'Perfil de Uso da Internet': ['uso_familia', 'qtde_pessoas', 'qtde_aparelhos', 'possui_cameras_seguranca', 'cobertura_wifi', 'interesse_melhorar_wifi'],
+            'Interesses Adicionais': ['interesse_streaming', 'streamings']
+        };
+
+        for (const sectionTitle in sections) {
+            let sectionContent = '';
+            sections[sectionTitle].forEach(key => {
+                if (lead[key] !== null && lead[key] !== undefined) {
+                    const details = fieldDetails[key] || { title: key, icon: 'chevrons-right' };
+                    sectionContent += `
+                        <div class="data-point">
+                            <i data-lucide="${details.icon}" width="16" height="16"></i>
+                            <div class="data-text">
+                                <strong>${details.title}:</strong>
+                                <span>${formatValue(lead[key])}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            if (sectionContent) {
+                content += `<div class="data-section"><h4>${sectionTitle}</h4>${sectionContent}</div>`;
+            }
+        }
+
+        card.innerHTML = content;
+        return card;
+    }
+
+    async function fetchAndRenderLeads() {
+        loadingIndicator.innerHTML = `Carregando leads do Supabase... <i data-lucide="loader-2" class="lucide-spin"></i>`;
+        lucide.createIcons();
+
+        try {
+            const { data: leads, error } = await supabaseClient
+                .from('leads_fibra')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                throw error;
+            }
+
+            loadingIndicator.style.display = 'none';
+
+            if (leads.length === 0) {
+                leadsContainer.innerHTML = '<p>Nenhum lead encontrado ainda.</p>';
+                return;
+            }
+
+            leads.forEach(lead => {
+                const card = createLeadCard(lead);
+                leadsContainer.appendChild(card);
+            });
+            
+            lucide.createIcons(); // Renderiza todos os ícones adicionados
+
+        } catch (error) {
+            loadingIndicator.textContent = `Erro ao carregar os leads: ${error.message}`;
+            console.error('Erro:', error);
+        }
+    }
+
+    function filterLeads() {
+        const searchTerm = document.getElementById('search-input').value.toLowerCase();
+        const allLeads = document.querySelectorAll('.lead-card');
+
+        allLeads.forEach(leadCard => {
+            const leadName = leadCard.querySelector('h3').textContent.toLowerCase();
+            if (leadName.includes(searchTerm)) {
+                leadCard.style.display = 'flex';
+            } else {
+                leadCard.style.display = 'none';
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', fetchAndRenderLeads);
+    document.getElementById('search-input').addEventListener('input', filterLeads);
+</script>
+
+</body>
+</html>

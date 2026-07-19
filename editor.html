@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor de Fluxo de Perguntas</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --primary-blue: #2196F3;
+            --primary-orange: #FF5722;
+            --bg-light: #f4f6f8;
+            --border-color: #e0e0e0;
+            --text-dark: #333;
+            --text-light: #757575;
+        }
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: auto; }
+        h1, h2 { font-weight: 500; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 20px; }
+
+        /* --- Header --- */
+        .main-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .main-header h1 {
+            font-weight: 500;
+            margin: 0;
+            padding: 0;
+            border: none;
+            flex-shrink: 0;
+        }
+        .page-links {
+            display: flex;
+            gap: 25px;
+        }
+        .page-links a {
+            text-decoration: none;
+            color: var(--text-light);
+            font-weight: 500;
+            transition: color 0.2s ease;
+        }
+        .page-links a:hover {
+            color: var(--primary-blue);
+        }
+        /* Estilo dos cards de pergunta */
+        #questions-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+        .question-card {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .question-card:hover { border-color: #aaa; }
+        .question-card.selected {
+            border-color: var(--primary-orange);
+            box-shadow: 0 4px 12px rgba(255, 87, 34, 0.2);
+        }
+        .question-card h3 {
+            margin: 0 0 15px 0;
+            font-size: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .question-card .id-badge {
+            background-color: var(--primary-blue);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .question-card p { margin: 0 0 10px; color: var(--text-light); }
+        .question-card .key { font-family: 'Fira Code', monospace; background: #eee; padding: 2px 6px; border-radius: 4px; font-size: 14px; }
+        
+        /* Conexões (Fluxo) */
+        .connections { margin-top: auto; padding-top: 15px; border-top: 1px dashed var(--border-color); }
+        .connections strong { display: block; margin-bottom: 10px; }
+        .next-path {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-family: 'Fira Code', monospace;
+        }
+        .next-path .arrow { color: var(--primary-orange); font-weight: 600; margin: 0 10px; }
+        .next-path .next-id { font-weight: 600; background: #e8f5e9; padding: 3px 8px; border-radius: 4px; }
+
+        /* Formulário de Edição/Criação */
+        #editor-form {
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        label { font-weight: 500; margin-bottom: 5px; font-size: 14px; }
+        input, select, textarea {
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 16px;
+            font-family: 'Roboto', sans-serif;
+        }
+        textarea { resize: vertical; min-height: 80px; font-family: 'Fira Code', monospace; }
+        .form-buttons { grid-column: 1 / -1; display: flex; gap: 15px; }
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .btn-save { background-color: var(--primary-blue); color: white; }
+        .btn-save:hover { background-color: #1976D2; }
+        .btn-delete { background-color: #f44336; color: white; }
+        .btn-delete:hover { background-color: #d32f2f; }
+        .btn-clear { background-color: #e0e0e0; color: var(--text-dark); }
+        .btn-clear:hover { background-color: #bdbdbd; }
+
+        /* Código de Saída */
+        #output-container {
+            position: relative; /* Para posicionar o botão de copiar */
+            background: #2d2d2d;
+            color: #f4f6f8;
+            border-radius: 8px;
+            padding: 20px;
+        }
+        #output-container pre { margin: 0; }
+        #output-container code { font-family: 'Fira Code', monospace; font-size: 14px; }
+
+        .btn-copy {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: transparent;
+            color: white;
+            border: none;
+            padding: 6px;
+            border-radius: 5px;
+            opacity: 0.6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-copy:hover { opacity: 1; background-color: #555; }
+        .btn-copy svg { width: 18px; height: 18px; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="main-header">
+        <h1>Editor de Fluxo</h1>
+        <nav class="page-links">
+            <a href="index.html">Home</a>
+            <a href="formulario.html">Formulário</a>
+            <a href="resultados.html">Painel de Leads</a>
+        </nav>
+    </header>
+
+    <section id="editor-section">
+        <h2>Adicionar / Editar Pergunta</h2>
+        <form id="editor-form" onsubmit="event.preventDefault(); handleSave();">
+            <div class="form-group">
+                <label for="q-id">ID da Pergunta (Ex: 1, A5, B4)</label>
+                <input type="text" id="q-id" required>
+            </div>
+            <div class="form-group">
+                <label for="q-key">Chave dos Dados (Ex: nome, tipo_lead)</label>
+                <input type="text" id="q-key">
+            </div>
+            <div class="form-group full-width">
+                <label for="q-title">Título</label>
+                <input type="text" id="q-title" required>
+            </div>
+            <div class="form-group full-width">
+                <label for="q-subtitle">Subtítulo</label>
+                <input type="text" id="q-subtitle" required>
+            </div>
+            <div class="form-group">
+                <label for="q-type">Tipo de Pergunta</label>
+                <select id="q-type" onchange="toggleOptionsInput()">
+                    <option value="text">Texto (Input)</option>
+                    <option value="choice">Escolha (Botões)</option>
+                    <option value="checkbox">Múltipla Escolha (Checkbox)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="q-placeholder">Placeholder (para tipo 'Texto')</label>
+                <input type="text" id="q-placeholder">
+            </div>
+            <div class="form-group full-width" id="options-group" style="display: none;">
+                <label for="q-options">Opções</label>
+                <textarea id="q-options" placeholder="Para 'choice': texto,valor,proximo_id (um por linha)&#10;Para 'checkbox': Apenas o texto da opção (um por linha)"></textarea>
+            </div>
+             <div class="form-group full-width" id="next-group">
+                <label for="q-next">Próximo ID (para 'Texto' ou 'Checkbox')</label>
+                <input type="text" id="q-next" placeholder="Ex: 2, B5, final">
+            </div>
+            <div class="form-buttons">
+                <button type="submit" class="btn-save">Salvar Pergunta</button>
+                <button type="button" class="btn-delete" onclick="handleDelete()">Deletar Pergunta</button>
+                <button type="button" class="btn-clear" onclick="clearForm()">Limpar Formulário</button>
+            </div>
+        </form>
+    </section>
+
+    <h2>Visualização do Fluxo</h2>
+    <div id="questions-list"></div>
+
+    <section id="output-section" style="margin-top: 30px;">
+        <h2>Código Gerado para `questions.js`</h2>
+        <p>Copie o código abaixo e cole no seu arquivo <code>questions.js</code>.</p>
+        <div id="output-container">
+            <button class="btn-copy" onclick="copyCode()" title="Copiar código">
+                <i data-lucide="copy"></i>
+            </button>
+            <pre><code id="output-code"></code></pre>
+        </div>
+    </section>
+</div>
+
+<script src="questions.js"></script>
+<script>
+    // Referências do DOM
+    const form = document.getElementById('editor-form');
+    const questionsList = document.getElementById('questions-list');
+    const outputCode = document.getElementById('output-code');
+    const fields = ['id', 'key', 'title', 'subtitle', 'type', 'placeholder', 'options', 'next'];
+    const q = {};
+    fields.forEach(f => q[f] = document.getElementById(`q-${f}`));
+
+    function render() {
+        questionsList.innerHTML = '';
+        Object.keys(questions).sort().forEach(id => {
+            const question = questions[id];
+            let connectionsHTML = '';
+
+            if (question.type === 'choice') {
+                question.options.forEach(opt => {
+                    connectionsHTML += `<div class="next-path"><span>${opt.text}</span> <span class="arrow">→</span> <span class="next-id">${opt.next}</span></div>`;
+                });
+            } else {
+                connectionsHTML += `<div class="next-path"><span>Próximo</span> <span class="arrow">→</span> <span class="next-id">${question.next}</span></div>`;
+            }
+
+            const card = `
+                <div class="question-card" data-id="${id}" onclick="loadQuestion('${id}')">
+                    <h3>
+                        ${question.title}
+                        <span class="id-badge">${id}</span>
+                    </h3>
+                    <p>${question.subtitle}</p>
+                    <p>Chave: <span class="key">${question.key || 'N/A'}</span> | Tipo: <span class="key">${question.type}</span></p>
+                    <div class="connections">
+                        <strong>Fluxo de Saída:</strong>
+                        ${connectionsHTML}
+                    </div>
+                </div>
+            `;
+            questionsList.innerHTML += card;
+        });
+        generateOutput();
+    }
+
+    function generateOutput() {
+        const codeString = `const questions = ${JSON.stringify(questions, null, 4)};`;
+        outputCode.textContent = codeString;
+    }
+
+    function loadQuestion(id) {
+        // Limpa a seleção anterior e seleciona o novo card
+        document.querySelectorAll('.question-card').forEach(card => {
+            card.classList.remove('selected');
+        });
+        const cardElement = document.querySelector(`.question-card[data-id="${id}"]`);
+        if (cardElement) cardElement.classList.add('selected');
+
+        form.reset(); // Apenas reseta os campos, não remove a seleção
+        const data = questions[id];
+        q.id.value = id;
+        q.key.value = data.key || '';
+        q.title.value = data.title || '';
+        q.subtitle.value = data.subtitle || '';
+        q.type.value = data.type || 'text';
+        q.placeholder.value = data.placeholder || '';
+        q.next.value = data.next || '';
+
+        if (data.type === 'choice') {
+            q.options.value = data.options.map(o => `${o.text},${o.value},${o.next}`).join('\n');
+        } else if (data.type === 'checkbox') {
+            q.options.value = data.options.join('\n');
+        }
+        toggleOptionsInput();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleSave() {
+        const id = q.id.value.trim();
+        if (!id) {
+            alert('O ID da pergunta é obrigatório!');
+            return;
+        }
+
+        const newQuestion = {
+            key: q.key.value.trim(),
+            title: q.title.value.trim(),
+            subtitle: q.subtitle.value.trim(),
+            type: q.type.value,
+        };
+
+        if (newQuestion.type === 'text') {
+            newQuestion.placeholder = q.placeholder.value.trim();
+            newQuestion.next = q.next.value.trim();
+        } else if (newQuestion.type === 'choice') {
+            newQuestion.options = q.options.value.split('\n').filter(line => line.trim() !== '').map(line => {
+                const [text, value, next] = line.split(',');
+                return { text: text.trim(), value: value.trim(), next: next.trim() };
+            });
+        } else if (newQuestion.type === 'checkbox') {
+            newQuestion.options = q.options.value.split('\n').filter(line => line.trim() !== '');
+            newQuestion.next = q.next.value.trim();
+        }
+
+        questions[id] = newQuestion;
+        render();
+        clearForm();
+    }
+
+    function handleDelete() {
+        const id = q.id.value.trim();
+        if (!id) {
+            alert('Carregue uma pergunta para deletar.');
+            return;
+        }
+        if (confirm(`Tem certeza que deseja deletar a pergunta com ID "${id}"?`)) {
+            delete questions[id];
+            render();
+            clearForm();
+        }
+    }
+
+    function clearForm() {
+        form.reset();
+        document.querySelectorAll('.question-card.selected').forEach(card => {
+            card.classList.remove('selected');
+        });
+        toggleOptionsInput();
+    }
+
+    function toggleOptionsInput() {
+        const type = q.type.value;
+        document.getElementById('options-group').style.display = (type === 'choice' || type === 'checkbox') ? 'block' : 'none';
+        document.getElementById('next-group').style.display = (type === 'text' || type === 'checkbox') ? 'block' : 'none';
+    }
+
+    function copyCode() {
+        const codeToCopy = outputCode.textContent;
+        navigator.clipboard.writeText(codeToCopy).then(() => {
+            const button = document.querySelector('.btn-copy');
+            button.innerHTML = '<i data-lucide="check"></i>';
+            lucide.createIcons(); // Renderiza o novo ícone
+
+            setTimeout(() => {
+                button.innerHTML = '<i data-lucide="copy"></i>';
+                lucide.createIcons(); // Renderiza o ícone original
+            }, 2000);
+        }).catch(err => {
+            console.error('Falha ao copiar o código: ', err);
+            alert('Falha ao copiar o código.');
+        });
+    }
+
+    // Inicialização
+    document.addEventListener('DOMContentLoaded', () => {
+        lucide.createIcons(); // Renderiza todos os ícones iniciais
+        render();
+        clearForm();
+    });
+</script>
+
+</body>
+</html>
+
+```
+
+### Como Usar o Editor
+
+1.  **Salve** o código acima como `editor.html` na mesma pasta dos seus outros arquivos.
+2.  **Abra `editor.html` no seu navegador.**
+
+### Funcionalidades
+
+*   **Visualização em Cards**: Todas as suas perguntas do `questions.js` são exibidas como "cards". Cada card mostra o título, subtítulo, a chave para os dados (`key`), o tipo e, mais importante, o **fluxo de saída**, mostrando para qual pergunta cada opção leva.
+*   **Editar com um Clique**: Clique em qualquer card de pergunta para carregar seus dados no formulário "Adicionar / Editar Pergunta" no topo da página.
+*   **Formulário Inteligente**:
+    *   O formulário se adapta ao **Tipo de Pergunta** que você seleciona.
+    *   Para o tipo `choice`, o campo "Opções" espera o formato `texto do botão,valor_salvo,id_da_proxima_pergunta`, com uma opção por linha.
+    *   Para o tipo `checkbox`, basta listar os nomes das opções, uma por linha.
+    *   Para o tipo `text`, você define diretamente o `id` da próxima pergunta.
+*   **Salvar e Deletar**: Use os botões para salvar suas alterações (ou criar uma nova pergunta) e para deletar a pergunta carregada.
+*   **Código Gerado em Tempo Real**: Na parte inferior, a caixa "Código Gerado" é atualizada instantaneamente a cada alteração. Quando terminar de editar, basta copiar todo o conteúdo dessa caixa e colar em seu arquivo `questions.js`, substituindo o conteúdo antigo.
+
+Esta ferramenta te dá o poder de reestruturar completamente a lógica do seu formulário, adicionar novos fluxos e perguntas sem precisar editar o código JavaScript manualmente, exatamente como você imaginou!
+
+<!--
+[PROMPT_SUGGESTION]Como posso fazer o deploy deste formulário em um site real, como Netlify ou Vercel?[/PROMPT_SUGGESTION]
+[PROMPT_SUGGESTION]Poderíamos adicionar uma validação no editor para garantir que os "próximos IDs" realmente existam na lista de perguntas?[/PROMPT_SUGGESTION]
+-->
